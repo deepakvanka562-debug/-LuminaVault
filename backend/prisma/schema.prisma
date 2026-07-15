@@ -1,0 +1,79 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  password      String
+  googleId      String?
+  avatar        String?
+  role          String         @default("USER") // USER, ADMIN
+  createdAt     DateTime       @default(now())
+  photos        Photo[]
+  albums        Album[]
+  favorites     Favorite[]
+  trashItems    Trash[]
+  notifications Notification[]
+}
+
+model Photo {
+  id         String     @id @default(uuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  albumId    String?
+  album      Album?     @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  title      String
+  imageUrl   String
+  size       Int // Size in bytes
+  createdAt  DateTime   @default(now())
+  favorites  Favorite[]
+  trashItems Trash[]
+}
+
+model Album {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  albumName  String
+  coverImage String?
+  photos     Photo[]
+  createdAt  DateTime @default(now())
+}
+
+model Favorite {
+  id      String @id @default(uuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoId String
+  photo   Photo  @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, photoId])
+}
+
+model Trash {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoId   String
+  photo     Photo    @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  deletedAt DateTime @default(now())
+
+  @@unique([userId, photoId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
